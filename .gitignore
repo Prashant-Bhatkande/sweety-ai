@@ -1,0 +1,5 @@
+**pycache**/
+*.pyc
+
+backend/**pycache**/
+backend_backup_*/
