@@ -1,0 +1,11 @@
+{
+    "owner": {
+        "name": "Boss"
+    },
+    "preferences": {
+        "favorite_color": "blue",
+        "favorite_food": "biryani",
+        "favorite_game": "minecraft"
+    },
+    "projects": {}
+}
