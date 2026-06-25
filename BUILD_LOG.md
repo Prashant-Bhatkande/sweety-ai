@@ -312,4 +312,66 @@ Next Priority:
 
 Project State:
 Stable checkpoint reached.
+## Day 1.4
+
+### Git Version Control
+
+Created repository.
+
+Commits:
+
+* 1e537ff Foundation complete
+* f603a3e Add gitignore
+
+Features:
+
+* Version history
+* Change tracking
+* Recovery checkpoints
+
+Status:
+Development workflow established.
+# Sweety Build Log
+
+## 2026-06-07
+
+### Completed
+
+* Voice input using SpeechRecognition
+* Female voice (Microsoft Zira)
+* Ollama integration (qwen3:8b)
+* Browser tools integration
+* YouTube opening command
+* Persistent memory system using memory.json
+* Git repository initialized
+* Local backup system created
+* Foundation milestone committed
+
+### Files Created
+
+* voice_sweety.py
+* memory.py
+* memory.json
+* tools.py
+* config.py
+* BUILD_LOG.md
+
+### Backups
+
+* voice_sweety_v1_backup.py
+* voice_sweety_v2_backup.py
+* memory_v1_backup.py
+* tools_v1_backup.py
+
+### Git Commits
+
+* Foundation complete
+* Add gitignore
+
+### Current Goal
+
+* Finish memory recall system
+* Fix remaining indentation issues
+* Verify food memory save/recall
+
 

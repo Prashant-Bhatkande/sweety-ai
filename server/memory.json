@@ -1,0 +1,50 @@
+[
+  {
+    "role": "user",
+    "text": "hello sweety"
+  },
+  {
+    "role": "sweety",
+    "text": "I heard: hello sweety"
+  },
+  {
+    "role": "user",
+    "text": "my favourite color is blue"
+  },
+  {
+    "role": "sweety",
+    "text": "I remember you said something before.\nCurrent message: my favourite color is blue"
+  },
+  {
+    "role": "user",
+    "text": "what do you remember"
+  },
+  {
+    "role": "sweety",
+    "text": "I remember you said something before.\nCurrent message: what do you remember"
+  },
+  {
+    "role": "user",
+    "text": "hello"
+  },
+  {
+    "role": "sweety",
+    "text": "Hello boss."
+  },
+  {
+    "role": "user",
+    "text": "who are you"
+  },
+  {
+    "role": "sweety",
+    "text": "I am your personal AI assistant."
+  },
+  {
+    "role": "user",
+    "text": "what is your name"
+  },
+  {
+    "role": "sweety",
+    "text": "My name is Sweety."
+  }
+]

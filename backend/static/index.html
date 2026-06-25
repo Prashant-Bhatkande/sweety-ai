@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f0f1a">
+  <title>Sweety</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f1a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 20px 50px;
+      overflow: hidden;
+    }
+
+    .header {
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: 6px;
+      color: #c084fc;
+      text-transform: uppercase;
+    }
+
+    .header p {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+      letter-spacing: 2px;
+    }
+
+    .avatar-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .avatar {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7c3aed, #1e1b4b);
+      border: 3px solid #7c3aed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 72px;
+      box-shadow: 0 0 40px rgba(124, 58, 237, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    .avatar.listening {
+      box-shadow: 0 0 60px rgba(124, 58, 237, 0.8);
+      border-color: #a855f7;
+      animation: pulse 1s infinite;
+    }
+
+    .avatar.speaking {
+      box-shadow: 0 0 60px rgba(168, 85, 247, 0.9);
+      border-color: #c084fc;
+      animation: speak-pulse 0.5s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes speak-pulse {
+      0% { transform: scale(1); box-shadow: 0 0 40px rgba(168,85,247,0.6); }
+      100% { transform: scale(1.08); box-shadow: 0 0 80px rgba(168,85,247,1); }
+    }
+
+    .status {
+      font-size: 14px;
+      color: #888;
+      letter-spacing: 1px;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    .status.active { color: #a855f7; }
+    .status.error  { color: #f87171; }
+
+    .reply-box {
+      background: #1a1a2e;
+      border: 1px solid #2d2d4e;
+      border-radius: 16px;
+      padding: 16px 20px;
+      width: 100%;
+      max-width: 360px;
+      min-height: 60px;
+      font-size: 15px;
+      color: #e2e8f0;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .mic-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border: none;
+      color: white;
+      font-size: 32px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.5);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mic-btn:active {
+      transform: scale(0.95);
+    }
+
+    .mic-btn.recording {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      box-shadow: 0 4px 30px rgba(220,38,38,0.6);
+      animation: pulse 0.8s infinite;
+    }
+
+    .bottom-bar {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: #1a1a2e;
+      border: 1px solid #2d2d4e;
+      border-radius: 12px;
+      color: #888;
+      font-size: 20px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .icon-btn:active { background: #2d2d4e; color: white; }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .conn-status {
+      font-size: 12px;
+      color: #666;
+      display: flex;
+      align-items: center;
+    }
+
+    .memory-panel {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #0f0f1a;
+      z-index: 100;
+      padding: 50px 20px 30px;
+      overflow-y: auto;
+    }
+
+    .memory-panel.open { display: block; }
+
+    .memory-panel h2 {
+      color: #c084fc;
+      font-size: 20px;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+    }
+
+    .memory-item {
+      background: #1a1a2e;
+      border: 1px solid #2d2d4e;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    .memory-item span {
+      color: #a855f7;
+      font-weight: 500;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 24px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Sweety</h1>
+    <div class="conn-status" id="connStatus">
+      <span class="offline-dot" id="connDot"></span>
+      <span id="connText">Connecting...</span>
+    </div>
+  </div>
+
+  <div class="avatar-container">
+    <div class="avatar" id="avatar">🌸</div>
+    <div class="status" id="status">Tap to talk</div>
+  </div>
+
+  <div class="reply-box" id="replyBox">
+    Hey Boss, I'm ready.
+  </div>
+
+  <div class="controls">
+    <button class="mic-btn" id="micBtn" onclick="toggleRecording()">🎤</button>
+    <div class="bottom-bar">
+      <button class="icon-btn" onclick="checkScreen()" title="Screen">🖥️</button>
+      <button class="icon-btn" onclick="openMemory()" title="Memory">🧠</button>
+      <button class="icon-btn" onclick="checkStatus()" title="Status">📡</button>
+    </div>
+  </div>
+
+  <!-- Memory Panel -->
+  <div class="memory-panel" id="memoryPanel">
+    <button class="close-btn" onclick="closeMemory()">✕</button>
+    <h2>What I Remember</h2>
+    <div id="memoryList">Loading...</div>
+  </div>
+
+<script>
+  const SERVER   = "http://100.85.175.18:8000";
+  const TOKEN    = "sweety2024boss";
+  const HEADERS  = { "X-Token": TOKEN, "Content-Type": "application/json" };
+
+  let mediaRecorder = null;
+  let audioChunks   = [];
+  let isRecording   = false;
+
+  // Check server on load
+  window.onload = () => {
+    checkStatus();
+    setInterval(checkStatus, 30000);
+  };
+
+  async function checkStatus() {
+    try {
+      const r = await fetch(`${SERVER}/status`, { headers: { "X-Token": TOKEN } });
+      if (r.ok) {
+        document.getElementById("connDot").className  = "online-dot";
+        document.getElementById("connText").textContent = "Sweety online";
+      } else {
+        setOffline();
+      }
+    } catch {
+      setOffline();
+    }
+  }
+
+  function setOffline() {
+    document.getElementById("connDot").className   = "offline-dot";
+    document.getElementById("connText").textContent = "PC offline";
+  }
+
+  async function toggleRecording() {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks   = [];
+
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = sendAudio;
+      mediaRecorder.start();
+
+      isRecording = true;
+      document.getElementById("micBtn").classList.add("recording");
+      document.getElementById("micBtn").textContent = "⏹️";
+      document.getElementById("avatar").classList.add("listening");
+      setStatus("Listening...", true);
+
+    } catch (e) {
+      setStatus("Mic access denied", false, true);
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stop();
+      mediaRecorder.stream.getTracks().forEach(t => t.stop());
+      isRecording = false;
+      document.getElementById("micBtn").classList.remove("recording");
+      document.getElementById("micBtn").textContent = "🎤";
+      document.getElementById("avatar").classList.remove("listening");
+      setStatus("Processing...", true);
+    }
+  }
+
+  async function sendAudio() {
+    const blob     = new Blob(audioChunks, { type: "audio/webm" });
+    const formData = new FormData();
+    formData.append("file", blob, "voice.webm");
+
+    try {
+      const r = await fetch(`${SERVER}/voice`, {
+        method:  "POST",
+        headers: { "X-Token": TOKEN },
+        body:    formData,
+      });
+
+      const data = await r.json();
+
+      if (data.transcribed) {
+        setStatus(`You: ${data.transcribed}`, true);
+      }
+
+      if (data.reply) {
+        document.getElementById("replyBox").textContent = data.reply;
+        playAudio(data.audio_url);
+      }
+
+    } catch (e) {
+      setStatus("Connection error", false, true);
+      document.getElementById("replyBox").textContent = "Could not reach Sweety. Is PC online?";
+    }
+  }
+
+  function playAudio(url) {
+    const audio = new Audio(`${SERVER}${url}?token=${TOKEN}`);
+    document.getElementById("avatar").classList.add("speaking");
+    setStatus("Sweety speaking...", true);
+    audio.onended = () => {
+      document.getElementById("avatar").classList.remove("speaking");
+      setStatus("Tap to talk", false);
+    };
+
+    // Fix audio URL auth — add token as query param handled by server
+    fetch(`${SERVER}${url}`, { headers: { "X-Token": TOKEN } })
+      .then(r => r.blob())
+      .then(blob => {
+        const objUrl    = URL.createObjectURL(blob);
+        const audioElem = new Audio(objUrl);
+        document.getElementById("avatar").classList.add("speaking");
+        setStatus("Sweety speaking...", true);
+        audioElem.onended = () => {
+          document.getElementById("avatar").classList.remove("speaking");
+          setStatus("Tap to talk", false);
+          URL.revokeObjectURL(objUrl);
+        };
+        audioElem.play();
+      });
+  }
+
+  async function checkScreen() {
+    setStatus("Analyzing screen...", true);
+    try {
+      const r    = await fetch(`${SERVER}/screen`, { headers: { "X-Token": TOKEN } });
+      const data = await r.json();
+      document.getElementById("replyBox").textContent = data.description;
+      setStatus("Screen analyzed", true);
+    } catch {
+      setStatus("Screen check failed", false, true);
+    }
+  }
+
+  async function openMemory() {
+    document.getElementById("memoryPanel").classList.add("open");
+    document.getElementById("memoryList").innerHTML = "Loading...";
+    try {
+      const r    = await fetch(`${SERVER}/memory`, { headers: { "X-Token": TOKEN } });
+      const data = await r.json();
+      const prefs = data.memory?.preferences || {};
+      const keys  = Object.keys(prefs);
+      if (keys.length === 0) {
+        document.getElementById("memoryList").innerHTML = "<div class='memory-item'>Nothing saved yet.</div>";
+        return;
+      }
+      document.getElementById("memoryList").innerHTML = keys.map(k =>
+        `<div class='memory-item'><span>${k.replace(/_/g," ")}</span>: ${prefs[k]}</div>`
+      ).join("");
+    } catch {
+      document.getElementById("memoryList").innerHTML = "<div class='memory-item'>Could not load memories.</div>";
+    }
+  }
+
+  function closeMemory() {
+    document.getElementById("memoryPanel").classList.remove("open");
+  }
+
+  function setStatus(msg, active=false, error=false) {
+    const el = document.getElementById("status");
+    el.textContent  = msg;
+    el.className    = "status" + (active ? " active" : "") + (error ? " error" : "");
+  }
+</script>
+
+</body>
+</html>

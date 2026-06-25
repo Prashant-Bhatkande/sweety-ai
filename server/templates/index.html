@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+<title>Sweety</title>
+</head>
+
+<body>
+
+<h1>Sweety Ready</h1>
+
+<input id="msg">
+
+<button onclick="send()">
+Send
+</button>
+
+<p id="reply"></p>
+
+<script>
+
+async function send(){
+
+let text =
+document.getElementById("msg").value
+
+let r =
+await fetch(
+"/chat",
+{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:text
+})
+}
+)
+
+let data =
+await r.json()
+
+document.getElementById(
+"reply"
+).innerText =
+data.reply
+
+}
+
+</script>
+
+</body>
+
+</html>

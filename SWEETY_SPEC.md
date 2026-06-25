@@ -71,6 +71,7 @@ Platform:
 - Companion mode
 - Long-term memory
 - Project management
+- Act as an business partner
 
 ---
 
