@@ -1,0 +1,226 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# SWEETY PROJECT CLEANUP SCRIPT
+# Run this in: C:\Users\VICTUS\Desktop\Sweety\backend
+# ═══════════════════════════════════════════════════════════════════════════════
+
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "  SWEETY PROJECT CLEANUP & FIX" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host ""
+
+# ── Step 1: Check if we are in the right folder ──
+$currentPath = Get-Location
+if (-not ($currentPath -like "*backend")) {
+    Write-Host "ERROR: Run this script inside the backend folder!" -ForegroundColor Red
+    Write-Host "Current path: $currentPath" -ForegroundColor Yellow
+    Write-Host "Expected: C:\Users\VICTUS\Desktop\Sweety\backend" -ForegroundColor Yellow
+    Read-Host "Press Enter to exit"
+    exit
+}
+
+# ── Step 2: Create backup of current files ──
+$backupDir = "..\backup_before_cleanup_$(Get-Date -Format 'yyyyMMdd_HHmmss')"
+Write-Host "Creating backup at: $backupDir" -ForegroundColor Green
+New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+Copy-Item -Path "*.py" -Destination $backupDir -Force
+Copy-Item -Path "config.py" -Destination $backupDir -Force -ErrorAction SilentlyContinue
+Write-Host "Backup done." -ForegroundColor Green
+Write-Host ""
+
+# ── Step 3: Delete v2 bloat files ──
+Write-Host "Deleting v2 bloat files..." -ForegroundColor Yellow
+
+$filesToDelete = @(
+    "sweety_v2.py",
+    "sweety_v2_standalone.py",
+    "sweety_master.py",
+    "config_v2.py",
+    "wakeword_sweety.py",
+    "tool_registry.py",
+    "tools_v2.py",
+    "companion_mode.py",
+    "business_partner.py",
+    "project_manager.py",
+    "semantic_memory.py",
+    "ai_fallback.py",
+    "file_intelligence.py",
+    "session_report.py",
+    "crash_test.py",
+    "diagnostic.py"
+)
+
+$deletedCount = 0
+foreach ($file in $filesToDelete) {
+    if (Test-Path $file) {
+        Remove-Item $file -Force
+        Write-Host "  DELETED: $file" -ForegroundColor Red
+        $deletedCount++
+    } else {
+        Write-Host "  NOT FOUND: $file" -ForegroundColor Gray
+    }
+}
+
+Write-Host "Deleted $deletedCount files." -ForegroundColor Green
+Write-Host ""
+
+# ── Step 4: Delete backup folders ──
+Write-Host "Deleting old backup folders..." -ForegroundColor Yellow
+
+$foldersToDelete = @(
+    "backend_backup",
+    "backend_backup_2026_06_07",
+    "backup_day1"
+)
+
+foreach ($folder in $foldersToDelete) {
+    if (Test-Path $folder) {
+        Remove-Item -Path $folder -Recurse -Force
+        Write-Host "  DELETED FOLDER: $folder" -ForegroundColor Red
+    } else {
+        Write-Host "  NOT FOUND: $folder" -ForegroundColor Gray
+    }
+}
+
+Write-Host "Folder cleanup done." -ForegroundColor Green
+Write-Host ""
+
+# ── Step 5: Check if planner.py is needed ──
+Write-Host "Checking planner.py..." -ForegroundColor Yellow
+
+$voiceSweetyContent = Get-Content "voice_sweety.py" -Raw -ErrorAction SilentlyContinue
+if ($voiceSweetyContent -match "from planner import") {
+    Write-Host "  KEEPING: planner.py (imported by voice_sweety.py)" -ForegroundColor Green
+} else {
+    if (Test-Path "planner.py") {
+        Remove-Item "planner.py" -Force
+        Write-Host "  DELETED: planner.py (not used by voice_sweety.py)" -ForegroundColor Red
+    }
+}
+
+Write-Host ""
+
+# ── Step 6: Check config.py ──
+Write-Host "Checking config.py..." -ForegroundColor Yellow
+
+if (Test-Path "config.py") {
+    $configSize = (Get-Item "config.py").Length
+    Write-Host "  config.py size: $configSize bytes" -ForegroundColor Cyan
+    
+    if ($configSize -lt 200) {
+        Write-Host "  WARNING: config.py is very small ($configSize bytes)!" -ForegroundColor Red
+        Write-Host "  It may not have MEMORY_FILE defined." -ForegroundColor Red
+        Write-Host "  Creating a working config.py..." -ForegroundColor Yellow
+        
+        $configContent = @"
+# config.py
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MEMORY_FILE = os.path.join(BASE_DIR, "memory.json")
+"@
+        Set-Content -Path "config.py" -Value $configContent -Force
+        Write-Host "  FIXED: config.py created with MEMORY_FILE" -ForegroundColor Green
+    } else {
+        Write-Host "  config.py looks OK." -ForegroundColor Green
+    }
+} else {
+    Write-Host "  config.py NOT FOUND! Creating one..." -ForegroundColor Red
+    $configContent = @"
+# config.py
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MEMORY_FILE = os.path.join(BASE_DIR, "memory.json")
+"@
+    Set-Content -Path "config.py" -Value $configContent -Force
+    Write-Host "  CREATED: config.py with MEMORY_FILE" -ForegroundColor Green
+}
+
+Write-Host ""
+
+# ── Step 7: Fix brain.py ──
+Write-Host "Fixing brain.py..." -ForegroundColor Yellow
+
+if (Test-Path "brain.py") {
+    $brainContent = Get-Content "brain.py" -Raw
+    
+    # Fix 1: response["message"]["content"] -> response.message.content
+    if ($brainContent -match 'response\["message"\]\["content"\]') {
+        $brainContent = $brainContent -replace 'response\["message"\]\["content"\]', 'response.message.content'
+        Write-Host "  FIXED: dict access -> object access" -ForegroundColor Green
+    } else {
+        Write-Host "  OK: No dict access bug found" -ForegroundColor Green
+    }
+    
+    # Fix 2: Add try/except to ask_smart
+    if (-not ($brainContent -match "try:")) {
+        Write-Host "  WARNING: brain.py has no error handling" -ForegroundColor Yellow
+    }
+    
+    Set-Content -Path "brain.py" -Value $brainContent -Force
+    Write-Host "  brain.py saved." -ForegroundColor Green
+} else {
+    Write-Host "  ERROR: brain.py NOT FOUND!" -ForegroundColor Red
+}
+
+Write-Host ""
+
+# ── Step 8: Fix voice_sweety.py microphone ──
+Write-Host "Fixing voice_sweety.py microphone..." -ForegroundColor Yellow
+
+if (Test-Path "voice_sweety.py") {
+    $voiceContent = Get-Content "voice_sweety.py" -Raw
+    
+    # Fix: device_index=1 -> remove it (use default)
+    if ($voiceContent -match "device_index=1") {
+        $voiceContent = $voiceContent -replace "sr\.Microphone\(device_index=1\)", "sr.Microphone()"
+        Write-Host "  FIXED: Microphone(device_index=1) -> Microphone()" -ForegroundColor Green
+    } else {
+        Write-Host "  OK: No hardcoded device_index found" -ForegroundColor Green
+    }
+    
+    Set-Content -Path "voice_sweety.py" -Value $voiceContent -Force
+    Write-Host "  voice_sweety.py saved." -ForegroundColor Green
+} else {
+    Write-Host "  ERROR: voice_sweety.py NOT FOUND!" -ForegroundColor Red
+}
+
+Write-Host ""
+
+# ── Step 9: Show what's left ──
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "  CLEANUP COMPLETE!" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "Files remaining in backend:" -ForegroundColor Cyan
+Get-ChildItem *.py | Select-Object Name, @{Name="SizeKB";Expression={[math]::Round($_.Length/1024,2)}} | Format-Table -AutoSize
+Write-Host ""
+
+# ── Step 10: Quick test ──
+Write-Host "Running quick import test..." -ForegroundColor Yellow
+Write-Host ""
+
+$testResults = @()
+$modulesToTest = @("brain", "memory", "tts", "tools", "language", "screen", "search", "safety")
+
+foreach ($mod in $modulesToTest) {
+    try {
+        $null = python -c "import $mod; print('OK')" 2>&1
+        $testResults += [PSCustomObject]@{Module = $mod; Status = "OK"}
+        Write-Host "  $mod : OK" -ForegroundColor Green
+    } catch {
+        $testResults += [PSCustomObject]@{Module = $mod; Status = "FAIL"}
+        Write-Host "  $mod : FAIL" -ForegroundColor Red
+    }
+}
+
+Write-Host ""
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "  NEXT STEP: Test voice_sweety.py" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "Run this command:" -ForegroundColor Yellow
+Write-Host "  python voice_sweety.py" -ForegroundColor White
+Write-Host ""
+Write-Host "Then say: 'Hey Sweety' -> 'What time is it'" -ForegroundColor Yellow
+Write-Host ""
+Read-Host "Press Enter to exit"

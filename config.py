@@ -1,7 +1,4 @@
-MODEL_NAME = "qwen3:8b"
-
-ASSISTANT_NAME = "Sweety"
-
-OWNER_NAME = "Boss"
-
-MEMORY_FILE = "memory.json"
+# config.py
+import os
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MEMORY_FILE = os.path.join(BASE_DIR, "memory.json")

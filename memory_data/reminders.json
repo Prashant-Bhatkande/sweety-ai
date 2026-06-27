@@ -1,0 +1,11 @@
+{
+  "reminders": [
+    {
+      "id": 1782561346,
+      "text": "drink water in 1 hour",
+      "created": "2026-06-27T17:25:46.321233",
+      "due": "2026-06-27T18:25:46.321233",
+      "done": false
+    }
+  ]
+}

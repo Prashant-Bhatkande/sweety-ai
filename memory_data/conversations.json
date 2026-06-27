@@ -1,0 +1,76 @@
+{
+  "conversations": [
+    {
+      "timestamp": "2026-06-27T17:24:49.430236",
+      "user": "what did we talk about",
+      "sweety": "No recent conversations. Boss.",
+      "topic": ""
+    },
+    {
+      "timestamp": "2026-06-27T17:25:12.929523",
+      "user": "Switzerland that my car is red",
+      "sweety": "Your preference for a Swiss location with your blue, beryan-filled vehicle sounds intriguing! Would you like to explore this idea further?",
+      "topic": "Switzerland that my car is red"
+    },
+    {
+      "timestamp": "2026-06-27T17:25:34.145815",
+      "user": "रिमाइंड मी टू ड्रिंक वॉटर इन 1 ऑवर",
+      "sweety": "रिमाइंड म्यून ट्यूड्रिन वॉटर एक बार में crackdown.",
+      "topic": "रिमाइंड मी टू ड्रिंक वॉटर इन 1 ऑवर"
+    },
+    {
+      "timestamp": "2026-06-27T17:25:46.323233",
+      "user": "remind me to drink water in 1 hour",
+      "sweety": "Got it Boss, I'll remind you to drink water in 1 hour.",
+      "topic": "रिमाइंड मी टू ड्रिंक वॉटर इन 1 ऑवर"
+    },
+    {
+      "timestamp": "2026-06-27T17:25:56.729743",
+      "user": "what are my reminders",
+      "sweety": "You have reminders: drink water in 1 hour, Boss.",
+      "topic": "रिमाइंड मी टू ड्रिंक वॉटर इन 1 ऑवर"
+    },
+    {
+      "timestamp": "2026-06-27T17:26:19.054635",
+      "user": "what did we talk about",
+      "sweety": "We talked about: रिमाइंड मी टू ड्रिंक वॉटर इन 1 ऑवर, Switzerland that my car is red. Boss.",
+      "topic": "रिमाइंड मी टू ड्रिंक वॉटर इन 1 ऑवर"
+    },
+    {
+      "timestamp": "2026-06-27T17:26:39.010612",
+      "user": "sweety my car is red",
+      "sweety": "Boss, that's interesting! Do you like it? Or do we need to change the color for your favorite blue one?",
+      "topic": "sweety my car is red"
+    },
+    {
+      "timestamp": "2026-06-27T17:26:54.493951",
+      "user": "what do you know about my car",
+      "sweety": "I don't know much about my car yet, Boss.",
+      "topic": "sweety my car is red"
+    },
+    {
+      "timestamp": "2026-06-27T17:27:06.713413",
+      "user": "आई एम आस्किंग अबाउट माय कार",
+      "sweety": "आईएम-आस्किंग अबाउट माय कार? क्या आप कुछ विशेष चाहते हैं या बस एक सामान्य गेम की सिफारिश कर",
+      "topic": "आई एम आस्किंग अबाउट माय कार"
+    },
+    {
+      "timestamp": "2026-06-27T17:27:21.708170",
+      "user": "my car is red",
+      "sweety": "That's interesting, but remember your preference for the color blue? Maybe consider a different shade next time! Your current choice doesn't align with what you usually prefer",
+      "topic": "my car is red"
+    },
+    {
+      "timestamp": "2026-06-27T17:27:39.856506",
+      "user": "what do you know about my car",
+      "sweety": "I don't know much about my car yet, Boss.",
+      "topic": "my car is red"
+    },
+    {
+      "timestamp": "2026-06-27T17:51:14.938012",
+      "user": "my car is red",
+      "sweety": "Interesting choice, Red can stand for energy and passion! Does it suit your personality? If not blue or biryani-themed colors are better suited to",
+      "topic": "my car is red"
+    }
+  ]
+}

@@ -1,19 +1,6 @@
 import speech_recognition as sr
 
-recognizer = sr.Recognizer()
+print("Available microphones:\n")
 
-with sr.Microphone() as source:
-    print("Listening...")
-    
-    recognizer.adjust_for_ambient_noise(source, duration=1)
-
-    audio = recognizer.listen(source)
-
-try:
-    text = recognizer.recognize_google(audio)
-
-    print("You said:", text)
-
-except Exception as e:
-    print("Error:", e)
-    
+for i, name in enumerate(sr.Microphone.list_microphone_names()):
+    print(f"{i}: {name}")
