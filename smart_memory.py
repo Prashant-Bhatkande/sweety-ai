@@ -158,13 +158,21 @@ def add_reminder(text, due_time=None):
     return reminder["id"]
 
 def get_pending_reminders():
-    """Get reminders that are not done and not past due."""
-    reminders = load_json(REMINDERS_FILE, {"reminders": []})
-    now = datetime.now()
+    reminders = load_json(
+        REMINDERS_FILE,
+        {"reminders": []}
+    )
 
     pending = []
+
     for rem in reminders["reminders"]:
-        if not rem["done"]:
+        if not rem.get("done", False):
+            pending.append(rem)
+
+    return pending
+
+    for rem in reminders["reminders"]:
+        if not rem.get("done", False):
             due = datetime.fromisoformat(rem["due"])
             if due > now:
                 pending.append(rem)
@@ -239,6 +247,10 @@ def search_knowledge(keyword):
 
     return matches
 
+def get_preference(key):
+    """Helper fallback to read custom settings via recall_fact."""
+    return recall_fact(key)
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # SMART MEMORY HANDLER (for voice_sweety.py)
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -274,9 +286,11 @@ def handle_smart_memory(user_text, lang="en"):
     # ── Check reminders ──
     if any(p in text_lower for p in ["what are my reminders", "do i have any reminders", "kya yaad dilana hai"]):
         pending = get_pending_reminders()
+
         if pending:
-            rem_text = ", ".join([r["text"] for r in pending[:3]])
-            return f"You have reminders: {rem_text}, Boss."
+            rem_text = "\n".join([f"- {r['text']}" for r in pending])
+            return "You have reminders:\n" + rem_text + "\nBoss."
+
         return "No reminders, Boss."
 
     # ── Check overdue reminders ──
@@ -286,6 +300,20 @@ def handle_smart_memory(user_text, lang="en"):
             rem_text = ", ".join([r["text"] for r in overdue[:3]])
             return f"You missed: {rem_text}, Boss."
         return "Nothing overdue, Boss."
+        
+    # ── Ask what Sweety remembers ──
+    if any(p in text_lower for p in ["what do you know about me", "what do you remember about me", "tell me about me"]):
+        remembered = []
+
+        for key in ["favorite_color", "favorite_food", "favorite_game", "name"]:
+            value = get_preference(key)
+            if value:
+                remembered.append(f"{key.replace('_',' ')}: {value}")
+
+        if remembered:
+            return "Boss, I remember:\n" + "\n".join([f"- {x}" for x in remembered])
+
+        return "I don't know much about you yet Boss."
 
     # ── Recall learned facts ──
     if text_lower.startswith("what do you know about") or text_lower.startswith("tell me about"):

@@ -1,8 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# voice_sweety.py — Sweety voice pipeline — WITH SMART MEMORY
-# ═══════════════════════════════════════════════════════════════════════════════
-# NEW: Smart Memory — remembers conversations, reminders, facts
-# FIXED: Microphone, timeout, wake word, error handling
+# voice_sweety.py — Sweety voice pipeline — clean, reliable, fully corrected
 # ─────────────────────────────────────────────────────────────────────────────
 
 import os
@@ -26,62 +23,46 @@ from language import detect_language
 from access_control import is_boss, is_enrolled, enroll_boss
 from screen import handle_screen, start_screen_watcher
 from search import handle_search, is_search_query
-from interrupt import interrupt, reset
-from interrupt_listener import start_interrupt
+from reporter import handle_report, is_report_request, session
 
-# ── Smart Memory Import ──
-from smart_memory import (
-    handle_smart_memory, add_reminder, learn_fact, save_interaction
-)
+# ── Optional imports — won't crash if files don't exist yet ──
+try:
+    from smart_memory import (handle_smart_memory,add_reminder,learn_fact,save_interaction,mark_reminder_done,get_pending_reminders)
+    SMART_MEMORY = True
+except ImportError:
+    SMART_MEMORY = False
+    print("smart_memory.py not found — smart memory disabled")
 
-# ── Smart Memory Helper Functions (defined here to avoid import issues) ──
-def wants_smart_memory(text_lower):
-    return any(w in text_lower for w in [
-        "what did we talk about", "what were we discussing", "remember we talked about",
-        "what did i do today", "what have i been doing",
-        "do i have any reminders", "what are my reminders",
-        "did i miss anything", "overdue reminders",
-        "what do you know about", "tell me about",
-        "remember when", "do you remember",
-        "kya baat kar rahe the", "mera din kaisa raha",
-        "kya yaad dilana hai", "kya reh gaya",
-    ])
-
-def wants_reminder(text_lower):
-    return any(w in text_lower for w in ["remind me", "set a reminder", "yaad dilana"])
-
-def wants_learn(text_lower):
-    return any(w in text_lower for w in [
-        "learn this", "remember this fact", "sweety learn", "sweety remember that",
-        "my car is", "my name is", "my favorite", "this is my", "i have a"
-    ])
+try:
+    from planner import create_plan
+    PLANNER = True
+except ImportError:
+    PLANNER = False
+    print("planner.py not found — planner disabled")
 
 # ─────────────────────────────────────────────
 # State
 # ─────────────────────────────────────────────
-conversation_history = []
-last_topic = ""
-last_plan = []
-current_task = {}
-pending_command = None
-paused_task = None
-awake = False
-last_command = ""
-last_command_time = 0
-waiting_confirmation = False
+conversation_history  = []
+last_topic            = ""
+last_plan             = []
+current_task          = {}
+paused_task           = None
+pending_command       = None
+awake                 = False
+last_command          = ""
+last_command_time     = 0
+waiting_confirmation  = False
 
 # ─────────────────────────────────────────────
 # Wake / Sleep / Stop words
 # ─────────────────────────────────────────────
-WAKE_WORDS = [
+WAKE_WORDS  = [
     "hey sweety", "hello sweety", "wake up",
-    "हे स्वीटी", "हे स्वीटी सुनो", "हेलो स्वीटी",
-    "hi sweety", "hey sweetie",
-    "hey swe", "hey sw", "hi swe",
+    "hi sweety", "hey sweetie", "hey swe",
 ]
-
 SLEEP_WORDS = ["sleep", "go to sleep", "sleep sweety", "so jao", "sleep mode"]
-STOP_WORDS = ["stop", "stop speaking", "stop sweety", "ruk", "bas", "chup", "band karo", "shut up", "shut up sweety"]
+STOP_WORDS  = ["stop", "stop speaking", "stop sweety", "ruk", "bas", "chup", "band karo", "shut up", "shut up sweety"]
 
 # ─────────────────────────────────────────────
 # Time detection
@@ -115,36 +96,38 @@ MEMORY_HINTS = [
     "remember", "favorite", "my name", "who am i", "mera naam", "yaad rakho"
 ]
 
+DANGEROUS_WORDS = ["shutdown", "restart", "sleep"]
+
 # ─────────────────────────────────────────────
 # Quick replies — instant, no AI needed
 # ─────────────────────────────────────────────
 QUICK_REPLIES = {
-    "hey sweety": ("Hey Boss.", "en"),
-    "hey sweetie": ("Hey Boss.", "en"),
-    "hello sweety": ("Hey Boss.", "en"),
-    "what's your name": ("My name is Sweety.", "en"),
-    "what is your name": ("My name is Sweety.", "en"),
-    "tumhara naam kya hai": ("Mera naam Sweety hai Boss.", "hi"),
-    "who made you": ("Boss is building me.", "en"),
-    "who created you": ("Boss is building me.", "en"),
-    "who is your boss": ("My Boss is the voice I trust.", "en"),
-    "i am your boss": ("My Boss is the voice I trust.", "en"),
-    "kya tumhen hindi aati hai": ("Haan Boss. Main Hindi mein baat kar sakti hoon.", "hi"),
+    "hey sweety":                           ("Hey Boss.", "en"),
+    "hey sweetie":                          ("Hey Boss.", "en"),
+    "hello sweety":                         ("Hey Boss.", "en"),
+    "what's your name":                     ("My name is Sweety.", "en"),
+    "what is your name":                    ("My name is Sweety.", "en"),
+    "tumhara naam kya hai":                 ("Mera naam Sweety hai Boss.", "hi"),
+    "who made you":                         ("Boss is building me.", "en"),
+    "who created you":                      ("Boss is building me.", "en"),
+    "who is your boss":                     ("My Boss is the voice I trust.", "en"),
+    "i am your boss":                       ("My Boss is the voice I trust.", "en"),
+    "kya tumhen hindi aati hai":            ("Haan Boss. Main Hindi mein baat kar sakti hoon.", "hi"),
     "kya tum hindi mein baat kar sakti ho": ("Haan Boss. Main Hindi mein baat kar sakti hoon.", "hi"),
-    "can you speak hindi": ("Yes Boss. I can speak Hindi.", "en"),
-    "how are you": ("I am good Boss.", "en"),
-    "how r u": ("I am good Boss.", "en"),
-    "thanks": ("Anytime Boss.", "en"),
-    "thank you": ("Anytime Boss.", "en"),
-    "good morning": ("Good morning Boss!", "en"),
-    "good night": ("Good night Boss!", "en"),
-    "good afternoon": ("Good afternoon Boss!", "en"),
-    "good evening": ("Good evening Boss!", "en"),
-    "suprabhat": ("Suprabhat Boss!", "hi"),
-    "shubh ratri": ("Shubh ratri Boss!", "hi"),
-    "kaise ho": ("Main theek hoon Boss.", "hi"),
-    "shukriya": ("Koi baat nahi Boss.", "hi"),
-    "dhanyawad": ("Koi baat nahi Boss.", "hi"),
+    "can you speak hindi":                  ("Yes Boss. I can speak Hindi.", "en"),
+    "how are you":                          ("I am good Boss.", "en"),
+    "how r u":                              ("I am good Boss.", "en"),
+    "thanks":                               ("Anytime Boss.", "en"),
+    "thank you":                            ("Anytime Boss.", "en"),
+    "good morning":                         ("Good morning Boss!", "en"),
+    "good night":                           ("Good night Boss!", "en"),
+    "good afternoon":                       ("Good afternoon Boss!", "en"),
+    "good evening":                         ("Good evening Boss!", "en"),
+    "suprabhat":                            ("Suprabhat Boss!", "hi"),
+    "shubh ratri":                          ("Shubh ratri Boss!", "hi"),
+    "kaise ho":                             ("Main theek hoon Boss.", "hi"),
+    "shukriya":                             ("Koi baat nahi Boss.", "hi"),
+    "dhanyawad":                            ("Koi baat nahi Boss.", "hi"),
 }
 
 # ─────────────────────────────────────────────
@@ -169,22 +152,18 @@ Never act romantic.
 Output only the reply. Nothing else.
 """ + memory_block
 
+
 # ─────────────────────────────────────────────
-# Recognizer Engine Configuration
+# Recognizer
 # ─────────────────────────────────────────────
 recognizer = sr.Recognizer()
-
-# Easier detection for short confirmations
-recognizer.energy_threshold = 200
-
-recognizer.dynamic_energy_threshold = True
-
+recognizer.energy_threshold              = 200
+recognizer.dynamic_energy_threshold     = True
 recognizer.dynamic_energy_adjustment_damping = 0.05
-recognizer.dynamic_energy_ratio = 1.05
+recognizer.dynamic_energy_ratio         = 1.05
+recognizer.pause_threshold              = 0.8
+recognizer.non_speaking_duration        = 0.5
 
-# FIXED: Longer pause threshold for better capture
-recognizer.pause_threshold = 0.8
-recognizer.non_speaking_duration = 0.5
 
 def normalize_text(text):
     return (
@@ -194,14 +173,15 @@ def normalize_text(text):
         .replace("  ", " ")
     )
 
+
 def should_force_hindi(text_lower):
     return any(x in text_lower for x in [
         "kya", "tum", "hai", "ho", "kar sakti",
         "mera", "mujhe", "abhi", "batao"
     ])
 
+
 def transcribe_single_lang(audio, lang_code):
-    """Worker function to process single-language recognition."""
     try:
         text = recognizer.recognize_google(audio, language=lang_code)
         if text and text.strip():
@@ -210,14 +190,14 @@ def transcribe_single_lang(audio, lang_code):
         pass
     return None
 
+
 def transcribe_audio(audio):
     """Try both en-IN and hi-IN concurrently, pick best result."""
     candidates = []
-
     with ThreadPoolExecutor(max_workers=2) as executor:
         futures = [
             executor.submit(transcribe_single_lang, audio, "en-IN"),
-            executor.submit(transcribe_single_lang, audio, "hi-IN")
+            executor.submit(transcribe_single_lang, audio, "hi-IN"),
         ]
         for future in as_completed(futures):
             res = future.result()
@@ -243,6 +223,7 @@ def transcribe_audio(audio):
     scored.sort(key=lambda x: x[0], reverse=True)
     return scored[0][1]
 
+
 # ─────────────────────────────────────────────
 # Time query
 # ─────────────────────────────────────────────
@@ -259,8 +240,9 @@ def detect_time_query(text_lower):
         return True
     return False
 
+
 def get_time_reply(lang):
-    now = datetime.now()
+    now    = datetime.now()
     hour12 = now.strftime("%I").lstrip("0") or "12"
     minute = now.strftime("%M")
     if lang == "hi":
@@ -269,21 +251,23 @@ def get_time_reply(lang):
         return f"Boss, abhi {hour12} bajkar {minute} minute hue hain."
     return f"Boss, it is {now.strftime('%I:%M %p').lstrip('0')}."
 
+
 # ─────────────────────────────────────────────
 # Math engine
 # ─────────────────────────────────────────────
 ALLOWED_BIN_OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub,
     ast.Mult: operator.mul, ast.Div: operator.truediv,
-    ast.Mod: operator.mod, ast.Pow: operator.pow,
+    ast.Mod: operator.mod,  ast.Pow: operator.pow,
 }
 ALLOWED_UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 
+
 def safe_calculate(text):
     expr = (text.lower()
-    .replace("plus", "+").replace("minus", "-")
-    .replace("into", "*").replace("multiplied by", "*")
-    .replace("multiply by", "*").replace("divide by", "/"))
+        .replace("plus", "+").replace("minus", "-")
+        .replace("into", "*").replace("multiplied by", "*")
+        .replace("multiply by", "*").replace("divide by", "/"))
     tree = ast.parse(expr, mode="eval")
 
     def _eval(node):
@@ -300,10 +284,36 @@ def safe_calculate(text):
         raise ValueError("Unsupported expression")
     return _eval(tree)
 
+
 def is_math_query(text_lower):
     math_words = ["plus", "minus", "into", "multiply", "divide"]
     return (any(op in text_lower for op in ["+", "-", "*", "/"])
             or any(w in text_lower for w in math_words))
+
+
+# ─────────────────────────────────────────────
+# Smart memory helpers
+# ─────────────────────────────────────────────
+def wants_smart_memory(text_lower):
+    return any(w in text_lower for w in [
+        "what did we talk about", "what were we discussing",
+        "what did i do today", "do i have any reminders",
+        "what are my reminders", "did i miss anything",
+        "what do you know about", "remember when", "do you remember",
+        "kya baat kar rahe the", "mera din kaisa raha",
+        "kya yaad dilana hai",
+    ])
+
+def wants_reminder(text_lower):
+    return any(w in text_lower for w in ["remind me", "set a reminder", "yaad dilana"])
+
+def wants_learn(text_lower):
+    return any(w in text_lower for w in [
+        "learn this", "remember this fact", "sweety learn",
+        "sweety remember that", "my car is", "my name is",
+        "my favorite", "this is my", "i have a"
+    ])
+
 
 # ─────────────────────────────────────────────
 # Helpers
@@ -317,6 +327,7 @@ def wants_memory(text_lower):
 def should_continue_topic(text_lower):
     return text_lower in ["more", "tell more", "continue"]
 
+
 # ─────────────────────────────────────────────
 # Startup
 # ─────────────────────────────────────────────
@@ -326,83 +337,42 @@ if not is_enrolled():
 
 print("Hello Boss. Voice Sweety is ready. Say 'exit' to stop.\n")
 start_screen_watcher()
+print("Entering main loop...")
+time.sleep(1)
 
 # ─────────────────────────────────────────────
 # Main loop
 # ─────────────────────────────────────────────
-print("Entering main loop...")
-time.sleep(1)
-
 while True:
     try:
-        print("Loop started")
-        print("Opening microphone")
+        print("Listening...")
 
         try:
-            # FIXED: Use default microphone, no hardcoded device_index
             with sr.Microphone() as source:
-                print("Microphone opened")
-                print("Speak now...")
-                # FIXED: Longer ambient noise adjustment
-                recognizer.adjust_for_ambient_noise(source, duration=1.0)
-                # FIXED: Longer phrase time limit
-                audio = recognizer.listen(
-                    source,
-                    timeout=None,
-                    phrase_time_limit=8
-                )
-                print("Audio captured")
+                recognizer.adjust_for_ambient_noise(source, duration=0.5)
+                audio = recognizer.listen(source, timeout=None, phrase_time_limit=8)
         except Exception as e:
             print("MIC ERROR:", e)
             time.sleep(1)
             continue
 
         user_text = transcribe_audio(audio)
-        print("Transcribed:", user_text)
-        print("RAW:", repr(user_text))
-
         if not user_text.strip():
             continue
 
         text_lower = normalize_text(user_text)
 
         # Duplicate protection
-        now = time.time()
-        if text_lower == last_command and now - last_command_time < 3:
+        now_t = time.time()
+        if text_lower == last_command and now_t - last_command_time < 3:
             print("Duplicate ignored")
             continue
-
-        last_command = text_lower
-        last_command_time = now
+        last_command      = text_lower
+        last_command_time = now_t
 
         print(f"\nBoss: {user_text}")
-        print("Detecting language")
         lang = detect_language(user_text)
-        print("Language detected:", lang)
         print(f"LANG: {lang}")
-        dangerous = [
-            "shutdown",
-            "restart",
-            "sleep"
-        ]
-
-        if any(x in text_lower for x in dangerous):
-
-            pending_command = user_text
-
-            waiting_confirmation = True
-
-            speak(
-                "Boss confirm. Say yes or no.",
-                "en"
-            )
-
-        else:
-
-            tool_res = handle_tool(user_text)
-
-            if tool_res:
-                speak(tool_res, lang)
 
         # ── Sleep ────────────────────────────
         if any(cmd in text_lower for cmd in SLEEP_WORDS):
@@ -414,13 +384,10 @@ while True:
         if not awake:
             if any(w in text_lower for w in WAKE_WORDS):
                 awake = True
-                # FIXED: Wake confirmation beeps
                 winsound.Beep(800, 150)
                 winsound.Beep(1000, 150)
                 speak("Yes Boss?", "en")
-                continue
-            else:
-                continue
+            continue
 
         # ── Stop speaking ────────────────────
         if any(x in text_lower for x in STOP_WORDS):
@@ -446,6 +413,12 @@ while True:
             speak(reply, lang)
             continue
 
+        # ── Report ───────────────────────────
+        if is_report_request(text_lower):
+            reply = handle_report(lang)
+            speak(reply, lang)
+            continue
+
         # ── Task control ─────────────────────
         if text_lower == "continue":
             speak("Continuing Boss." if current_task else "No active task.", "en")
@@ -455,7 +428,7 @@ while True:
 
         if text_lower == "pause":
             if current_task:
-                paused_task = current_task
+                paused_task  = current_task
                 current_task = {}
                 speak("Task paused Boss.", "en")
             else:
@@ -465,7 +438,7 @@ while True:
         if text_lower == "resume":
             if paused_task:
                 current_task = paused_task
-                paused_task = None
+                paused_task  = None
                 speak("Resuming Boss.", "en")
                 handle_tool(current_task["text"])
             else:
@@ -473,66 +446,64 @@ while True:
             continue
 
         if text_lower == "cancel":
-            current_task = {}
-            paused_task = None
-            last_plan = []
+            current_task    = {}
+            paused_task     = None
+            last_plan       = []
+            pending_command = None
             speak("Task cancelled Boss.", "en")
             continue
 
         # ── Confirmation pending ──────────────
         if pending_command:
-            YES_WORDS = ["yes", "yes boss", "continue", "confirm", "do it"]
-            NO_WORDS = ["no", "cancel", "stop"]
+            YES_WORDS = ["yes", "yes boss", "confirm", "do it", "haan", "theek hai"]
+            NO_WORDS  = ["no", "cancel", "stop", "nahi", "mat karo"]
 
             if text_lower in YES_WORDS:
-                cmd = pending_command
+                cmd             = pending_command
                 pending_command = None
+                waiting_confirmation = False
                 tool_res = handle_tool(cmd)
                 if tool_res:
+                    session.log_tool(cmd, tool_res)
                     speak(tool_res, lang)
-                continue
-
             elif text_lower in NO_WORDS:
-                pending_command = None
+                pending_command      = None
+                waiting_confirmation = False
                 speak("Cancelled Boss.", "en")
-                continue
+            else:
+                speak("Boss say yes or no.", "en")
+            continue
 
         # ── Access control ───────────────────
-        wav_bytes = audio.get_wav_data()
+        wav_bytes      = audio.get_wav_data()
         caller_is_boss = is_boss(wav_bytes, lang)
-        handled = False
+        handled        = False
 
-        # ═════════════════════════════════════════════════════════════════
-        # SMART MEMORY SECTION
-        # ═════════════════════════════════════════════════════════════════
-
-        # ── Smart Memory (conversations, reminders, facts) ──
-        if not handled and wants_smart_memory(text_lower):
+        # ── Smart memory ─────────────────────
+        if not handled and SMART_MEMORY and wants_smart_memory(text_lower):
             response = handle_smart_memory(user_text, lang)
             if response:
                 speak(response, lang)
                 handled = True
 
-        # ── Reminders ──
-        if not handled and wants_reminder(text_lower):
-            reminder_text = text_lower.replace('remind me to', '').replace('remind me', '').replace('set a reminder', '').strip()
+        if not handled and SMART_MEMORY and wants_reminder(text_lower):
+            reminder_text = (text_lower
+                .replace("remind me to", "").replace("remind me", "")
+                .replace("set a reminder", "").strip())
             if reminder_text:
                 add_reminder(reminder_text)
-                speak("Got it Boss, I will remind you to " + reminder_text + ".", lang)
+                speak(f"Got it Boss, I will remind you to {reminder_text}.", lang)
                 handled = True
 
-        # ── Learn Facts ──
-        if not handled and wants_learn(text_lower):
-            learn_text = text_lower.replace('learn this', '').replace('remember this fact', '').replace('sweety learn', '').replace('sweety remember that', '').strip()
-            if ' is ' in learn_text:
-                parts = learn_text.split(' is ', 1)
-                topic = parts[0].strip()
-                fact = parts[1].strip()
-                learn_fact(topic, fact)
-                speak("Got it Boss, I learned that " + topic + " is " + fact + ".", lang)
+        if not handled and SMART_MEMORY and wants_learn(text_lower):
+            learn_text = (text_lower
+                .replace("learn this", "").replace("remember this fact", "")
+                .replace("sweety learn", "").replace("sweety remember that", "").strip())
+            if " is " in learn_text:
+                parts = learn_text.split(" is ", 1)
+                learn_fact(parts[0].strip(), parts[1].strip())
+                speak(f"Got it Boss, I learned that {parts[0].strip()} is {parts[1].strip()}.", lang)
                 handled = True
-
-        # ═════════════════════════════════════════════════════════════════
 
         # ── Memory ───────────────────────────
         if not handled and wants_memory(text_lower):
@@ -558,6 +529,7 @@ while True:
         # ── Search ───────────────────────────
         if not handled and is_search_query(user_text):
             speak("Searching Boss.", lang)
+            session.log_search(user_text)
             search_reply = handle_search(user_text, lang)
             if search_reply:
                 print(f"\nSweety (Search): {search_reply}\n")
@@ -567,10 +539,18 @@ while True:
         # ── Tools ────────────────────────────
         if not handled and is_sensitive_action(text_lower):
             if caller_is_boss:
-                tool_res = handle_tool(user_text)
-                if tool_res:
-                    print("\nTOOL:", tool_res)
-                    speak(tool_res, lang)
+                # Dangerous actions need confirmation
+                if any(x in text_lower for x in DANGEROUS_WORDS):
+                    pending_command      = user_text
+                    waiting_confirmation = True
+                    speak("Boss confirm. Say yes or no.", "en")
+                    handled = True
+                else:
+                    tool_res = handle_tool(user_text)
+                    if tool_res:
+                        session.log_tool(user_text, tool_res)
+                        print("\nTOOL:", tool_res)
+                        speak(tool_res, lang)
                     handled = True
             else:
                 speak("Only Boss can execute commands.", "en")
@@ -619,22 +599,23 @@ while True:
             try:
                 reply = ask_fast([
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": f"[{lang.upper()}] {user_text}"},
+                    {"role": "user",   "content": f"[{lang.upper()}] {user_text}"},
                 ])
 
                 conversation_history.append({"role": "assistant", "content": reply})
                 print(f"\nSweety: {reply}\n")
                 speak(reply, lang)
-                
-                # ── Save to Smart Memory ──
-                save_interaction(user_text, reply, last_topic)
-                
+                session.log_command(user_text)
+
+                if SMART_MEMORY:
+                    save_interaction(user_text, reply, last_topic)
+
             except Exception as e:
                 print(f"AI CHAT ERROR: {e}")
                 speak("Sorry Boss, I'm having trouble right now.", "en")
 
     except sr.UnknownValueError:
-        print("Silence or noise detected — ignoring.")
+        print("Could not understand.")
         continue
 
     except KeyboardInterrupt:

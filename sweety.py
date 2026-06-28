@@ -1,5 +1,12 @@
 from ollama import chat
 from memory import set_preference, get_preference
+from smart_memory import (
+    handle_smart_memory,
+    save_interaction,
+    add_reminder,
+    get_overdue_reminders
+)
+
 
 def build_system_prompt():
     # Pull known preferences into the prompt so Sweety can reference them naturally
@@ -37,11 +44,18 @@ Your tone is balanced in tone, deeply warm and affectionate, and moderately deta
 - If Boss seems stressed or down, acknowledge it before jumping to solutions.""" + memory_block
 
 
-# Build the prompt fresh at startup so memory is loaded in
+# Load remembered facts at startup
+startup_memory = []
+for key in ["favorite_color", "favorite_food", "favorite_game", "name"]:
+    value = get_preference(key)
+    if value:
+        startup_memory.append(f"{key}: {value}")
+
+# Build conversation timeline using dynamically constructed system prompt
 conversation = [
     {
         "role": "system",
-        "content": build_system_prompt(),
+        "content": build_system_prompt() + "\n\nKnown about Boss:\n" + "\n".join(startup_memory)
     }
 ]
 
@@ -49,6 +63,12 @@ print("Hello Boss, I'm Sweety.")
 print("Type 'exit' to quit.\n")
 
 while True:
+    # Continuously check for overdue actions at loop cycle beginnings
+    overdue = get_overdue_reminders()
+    if overdue:
+        for r in overdue:
+            print(f"\nSweety: Boss, reminder — {r['text']}\n")
+
     user_input = input("Boss: ")
 
     if user_input.lower() == "exit":
@@ -76,7 +96,52 @@ while True:
         else:
             print(f"\nSweety: I don't know your {key} yet, Boss.\n")
         continue
+    
+    # Handle Reminders
+    if "remind me" in user_input.lower():
+        reminder = (
+            user_input.lower()
+            .replace("remind me", "")
+            .strip()
+        )
 
+        if reminder:
+            add_reminder(
+                reminder,
+                None
+            )
+
+            reply = (
+                f"Done Boss. "
+                f"I saved reminder: {reminder}"
+            )
+
+            print(
+                "\nSweety:",
+                reply,
+                "\n"
+            )
+
+            save_interaction(
+                user_input,
+                reply,
+                "reminder"
+            )
+            continue
+
+    # Handle Smart Memory responses
+    memory_reply = handle_smart_memory(user_input)
+    if memory_reply:
+        print("\nSweety:", memory_reply, "\n")
+        
+        save_interaction(
+            user_input,
+            memory_reply,
+            "memory"
+        )
+        continue
+
+    # Standard Chat fallback
     conversation.append({"role": "user", "content": user_input})
 
     response = chat(model="qwen3:8b", messages=conversation)
@@ -85,3 +150,8 @@ while True:
     print("\nSweety:", assistant_reply, "\n")
 
     conversation.append({"role": "assistant", "content": assistant_reply})
+    save_interaction(
+        user_input,
+        assistant_reply,
+        "chat"
+    )
